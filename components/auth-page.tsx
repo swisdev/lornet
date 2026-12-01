@@ -83,7 +83,7 @@ export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 
   if (!ready) return <main className="flex min-h-screen items-center justify-center bg-[#f9f9f8]"><LoaderCircle className="animate-spin text-emerald-700" size={22}/><span className="sr-only">Checking your account</span></main>
 
   return (
-    <main className="min-h-screen bg-[#f9f9f8] px-5 py-8 text-[#16201a]">
+    <main className="lornet-auth min-h-screen px-5 py-8">
       <header className="mx-auto flex max-w-[1180px] items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Lornet home"><LornetBrand /></Link>
         <Link href="/" className="inline-flex items-center gap-2 text-[12px] text-[#778078] transition hover:text-[#17211a]"><ArrowLeft size={14}/> Back to network</Link>
