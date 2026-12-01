@@ -10,6 +10,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { LornetBrand } from '@/components/lornet-brand'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { BuilderWorkspace } from '@/components/builder-workspace'
 
 const examples = [
   'A bakery in Lisbon',
@@ -29,8 +30,8 @@ async function recordHomeView() {
   return response.json()
 }
 
-function PromptComposer() {
-  const [prompt, setPrompt] = useState('')
+function PromptComposer({ initialPrompt, onGenerate }: { initialPrompt: string; onGenerate: (prompt: string) => void }) {
+  const [prompt, setPrompt] = useState(initialPrompt)
   const [placeholder, setPlaceholder] = useState('')
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [focused, setFocused] = useState(false)
@@ -108,7 +109,7 @@ function PromptComposer() {
       setNotice('Describe your idea or choose an example to get started.')
       return
     }
-    setNotice('Your brief is ready. The live preview workspace is coming next.')
+    onGenerate(prompt.trim())
   }
 
   return (
@@ -192,7 +193,13 @@ function PricingTeaser() {
 }
 
 export function BuilderHome({ isAdmin = false }: { isAdmin?: boolean }) {
-  useSWR('lornet-builder-home-view', recordHomeView, { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false, shouldRetryOnError: false })
+  const [workspacePrompt, setWorkspacePrompt] = useState<string | null>(null)
+  const [lastPrompt, setLastPrompt] = useState('')
+  useSWR('lornet-builder-home-view', recordHomeView, { revalidateOnFocus: false, revalidateOnReconnect: false, shouldRetryOnError: false })
+
+  if (workspacePrompt !== null) {
+    return <BuilderWorkspace initialPrompt={workspacePrompt} onBack={(prompt) => { setLastPrompt(prompt); setWorkspacePrompt(null) }} />
+  }
 
   return (
     <main className="builder-home min-h-screen bg-background text-foreground">
@@ -223,7 +230,7 @@ export function BuilderHome({ isAdmin = false }: { isAdmin?: boolean }) {
           <h1 className="mt-5 text-5xl font-bold tracking-[-.055em] sm:text-6xl lg:text-[68px]">Describe it.<br/>See it. It&apos;s <span className="hero-gradient-word">live.</span></h1>
           <p className="mt-5 max-w-[820px] text-base leading-7 text-muted-foreground">Tell Lornet what you want to build. Shape it as you go, then publish when it feels right.</p>
           <div className="mt-9">
-            <PromptComposer />
+            <PromptComposer initialPrompt={lastPrompt} onGenerate={(prompt) => { setLastPrompt(prompt); setWorkspacePrompt(prompt) }} />
           </div>
         </div>
         <a href="#how-it-works" className="mt-10 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">See how it works <ArrowDown size={15}/></a>
