@@ -29,20 +29,20 @@ export function NetworkChart({ period, onPeriodChange }: { period: ActivityPerio
           <AreaChart data={chartData} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
             <defs>
               <linearGradient id="visitsFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity={0.22} />
-                <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                <stop offset="0%" stopColor="#53c9d5" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="#53c9d5" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="launchFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#a7f3d0" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#a7f3d0" stopOpacity={0} />
+                <stop offset="0%" stopColor="#86a4ac" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="#86a4ac" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="#edf0ed" strokeDasharray="3 5" />
-            <XAxis dataKey="time" tickLine={false} axisLine={false} tick={{ fill: '#969d98', fontSize: 10 }} tickMargin={10} interval={period === '24h' ? 5 : period === '7d' ? 0 : 5} />
+            <CartesianGrid vertical={false} stroke="rgba(149, 181, 188, 0.14)" strokeDasharray="3 5" />
+            <XAxis dataKey="time" tickLine={false} axisLine={false} tick={{ fill: '#92a6ad', fontSize: 10 }} tickMargin={10} interval={period === '24h' ? 5 : period === '7d' ? 0 : 5} />
             <YAxis hide allowDecimals={false} />
-            <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e8ece8', boxShadow: '0 8px 30px #0b20100f', fontSize: 12 }} />
-            <Area type="monotone" dataKey="visits" name="Network visits" stroke="#059669" strokeWidth={2.5} fill="url(#visitsFill)" activeDot={{ r: 4, strokeWidth: 0 }} />
-            <Area type="monotone" dataKey="launches" name="Project clicks" stroke="#9ca9a1" strokeWidth={1.5} fill="url(#launchFill)" activeDot={{ r: 3, strokeWidth: 0 }} />
+            <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid rgba(122, 198, 207, 0.2)', backgroundColor: '#0d181e', color: '#e8f2f4', boxShadow: '0 8px 30px #00000066', fontSize: 12 }} />
+            <Area type="monotone" dataKey="visits" name="Network visits" stroke="#53c9d5" strokeWidth={2.5} fill="url(#visitsFill)" activeDot={{ r: 4, strokeWidth: 0 }} />
+            <Area type="monotone" dataKey="launches" name="Project clicks" stroke="#849ba2" strokeWidth={1.5} fill="url(#launchFill)" activeDot={{ r: 3, strokeWidth: 0 }} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

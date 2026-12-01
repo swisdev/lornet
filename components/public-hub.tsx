@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { ArrowDownRight, ArrowUpRight, ArrowUpRightFromSquare, ArrowRight, Box, Globe2 } from 'lucide-react'
@@ -38,6 +38,24 @@ function visit(project: Project, eventType: 'visit' | 'launch') {
   }).catch(() => undefined)
 }
 
+function moveHeroBackground(event: ReactPointerEvent<HTMLElement>) {
+  if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const bounds = event.currentTarget.getBoundingClientRect()
+  const x = (event.clientX - bounds.left) / bounds.width - 0.5
+  const y = (event.clientY - bounds.top) / bounds.height - 0.5
+  event.currentTarget.style.setProperty('--pointer-x', `${x * 22}px`)
+  event.currentTarget.style.setProperty('--pointer-y', `${y * 16}px`)
+  event.currentTarget.style.setProperty('--glow-x', `${x * -12}px`)
+  event.currentTarget.style.setProperty('--glow-y', `${y * -9}px`)
+}
+
+function resetHeroBackground(event: ReactPointerEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty('--pointer-x', '0px')
+  event.currentTarget.style.setProperty('--pointer-y', '0px')
+  event.currentTarget.style.setProperty('--glow-x', '0px')
+  event.currentTarget.style.setProperty('--glow-y', '0px')
+}
+
 export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }: { initialProjects: Project[]; initialIsSignedIn: boolean; initialIsAdmin: boolean }) {
   const [projects, setProjects] = useState(initialProjects)
   const [period, setPeriod] = useState<ActivityPeriod>('24h')
@@ -70,8 +88,8 @@ export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }
   const visibleProjects = useMemo(() => projects.filter((project) => project.visible), [projects])
 
   return (
-    <main className="min-h-screen bg-[#f9f9f8] text-[#111827]">
-      <header className="sticky top-0 z-30 border-b border-[#e9ebe8] bg-[#f9f9f8]/90 backdrop-blur-xl">
+    <main className="lornet-home min-h-screen">
+      <header className="lornet-nav sticky top-0 z-30 border-b backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
           <a href="#top" className="flex items-center gap-2.5" aria-label="Lornet home">
             <LornetBrand />
@@ -85,18 +103,18 @@ export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }
         </div>
       </header>
 
-      <section id="top" className="mx-auto grid max-w-[1240px] gap-10 px-5 pb-14 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.04fr_.96fr] lg:items-center lg:gap-16 lg:pb-[84px]">
-        <div id="about" className="max-w-[560px]">
+      <section id="top" onPointerMove={moveHeroBackground} onPointerLeave={resetHeroBackground} className="lornet-hero mx-auto grid max-w-[1240px] gap-10 px-5 pb-14 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.04fr_.96fr] lg:items-center lg:gap-16 lg:pb-[84px]">
+        <div id="about" className="lornet-hero-copy max-w-[560px]">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#e6e9e5] bg-white px-3 py-1.5 text-[11px] font-medium tracking-[.01em] text-[#66716a] shadow-[0_1px_2px_#10182808]">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
             {isConnected ? 'Network connected' : 'Lornet network'}
           </div>
-          <p className="mb-4 text-[11px] font-bold uppercase tracking-[.22em] text-emerald-700">One connected network</p>
-          <h1 className="max-w-[620px] text-[46px] font-semibold leading-[1.04] tracking-[-.065em] sm:text-[60px] lg:text-[68px]">Good things grow <span className="together-word" role="text" aria-label="together."><span className="word-sans" aria-hidden="true">together.</span><span className="word-serif" aria-hidden="true">together.</span></span></h1>
+          <p className="lornet-kicker mb-4 text-[11px] font-bold uppercase tracking-[.22em]">One connected network</p>
+          <h1 className="lornet-display max-w-[620px] text-[46px] font-semibold leading-[1.04] tracking-[-.065em] sm:text-[60px] lg:text-[68px]">Good things grow <span className="together-word" role="text" aria-label="together."><span className="word-sans" aria-hidden="true">together.</span><span className="word-serif" aria-hidden="true">together.</span></span></h1>
           <p className="mt-6 max-w-[460px] text-[16px] leading-7 text-[#6b7280] sm:text-[17px]">Lornet builds connected websites and digital projects that make useful ideas easier to find, share, and bring to life.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#projects" className="inline-flex h-12 items-center gap-2 rounded-xl bg-emerald-600 px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_#0596692b] transition hover:bg-emerald-700">Explore the network <ArrowDownRight size={16} /></a>
-            <a href="#stats" className="inline-flex h-12 items-center gap-2 rounded-xl px-4 text-[13px] font-medium text-[#5f6962] transition hover:bg-white">How it connects <ArrowRight size={15} /></a>
+            <a href="#projects" className="lornet-primary-cta inline-flex h-12 items-center gap-2 rounded-xl px-5 text-[13px] font-semibold transition">Explore the network <ArrowDownRight size={16} /></a>
+            <a href="#stats" className="lornet-secondary-cta inline-flex h-12 items-center gap-2 rounded-xl px-4 text-[13px] font-medium transition">How it connects <ArrowRight size={15} /></a>
           </div>
           <div className="mt-11 flex items-center gap-4 border-t border-[#e8ebe7] pt-6">
             <div className="flex -space-x-2">
@@ -106,7 +124,7 @@ export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }
           </div>
         </div>
 
-        <div id="stats" className="relative overflow-hidden rounded-[24px] border border-[#e5e9e4] bg-white p-5 shadow-[0_18px_60px_#17251b0a] sm:p-7">
+        <div id="stats" className="lornet-activity-card relative overflow-hidden rounded-[24px] border p-5 sm:p-7">
           <div className="absolute right-[-50px] top-[-70px] size-44 rounded-full bg-emerald-100/50 blur-3xl" />
           <div className="relative flex items-start justify-between gap-4">
             <div><p className="text-[12px] font-medium text-[#768079]">Network activity</p><p className="mt-2 text-[30px] font-semibold tracking-[-.06em]">{(networkStats?.totalVisits || 0).toLocaleString()} <span className="text-[13px] font-medium tracking-normal text-[#828b84]">visits in {period}</span></p></div>
@@ -118,14 +136,14 @@ export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }
         </div>
       </section>
 
-      <section id="projects" className="border-y border-[#ebedea] bg-[#f4f5f2] py-[68px] sm:py-[82px]">
+      <section id="projects" className="lornet-projects border-y py-[68px] sm:py-[82px]">
         <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
           <div className="mb-9 flex flex-col justify-between gap-5 sm:mb-11 sm:flex-row sm:items-end">
-            <div><p className="mb-3 text-[11px] font-semibold uppercase tracking-[.17em] text-emerald-700">The Lornet network</p><h2 className="text-[34px] font-semibold tracking-[-.055em] sm:text-[42px]">Made to be explored.</h2><p className="mt-3 max-w-[500px] text-[14px] leading-6 text-[#727b74]">Every project is open to everyone. Find something useful, follow an idea, or simply see what we&apos;re building.</p></div>
+            <div><p className="lornet-kicker mb-3 text-[11px] font-semibold uppercase tracking-[.22em]">The Lornet network</p><h2 className="text-[34px] font-semibold tracking-[-.055em] sm:text-[42px]">Made to be explored.</h2><p className="mt-3 max-w-[500px] text-[14px] leading-6 text-[#727b74]">Every project is open to everyone. Find something useful, follow an idea, or simply see what we&apos;re building.</p></div>
             <div className="flex items-center gap-2 pb-1 text-[12px] text-[#7a837c]"><Globe2 size={15} className="text-emerald-700" /> {visibleProjects.length} projects across the network</div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleProjects.map((project) => <article key={project.id} className="group flex min-h-[246px] flex-col rounded-2xl border border-[#e5e9e4] bg-white p-5 shadow-[0_2px_8px_#15201606] transition duration-300 hover:-translate-y-1 hover:border-[#cbd8cd] hover:shadow-[0_14px_35px_#1520160d] sm:p-6">
+            {visibleProjects.map((project) => <article key={project.id} className="lornet-project-card group flex min-h-[246px] flex-col rounded-2xl border p-5 transition duration-300 hover:-translate-y-1 sm:p-6">
               <div className="flex items-center justify-between"><span className={`rounded-md px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${statusStyles[project.status] || statusStyles.Live}`}>{project.status}</span><span className="flex size-9 items-center justify-center rounded-xl bg-[#f5f7f4] text-[#707b73] group-hover:bg-emerald-50 group-hover:text-emerald-700"><Box size={17} strokeWidth={1.7} /></span></div>
               <p className="mt-5 text-[10px] font-semibold uppercase tracking-[.13em] text-[#9aa19c]">{project.category}</p>
               <h3 className="mt-1 text-[19px] font-semibold tracking-[-.035em]">{project.title}</h3>
@@ -139,10 +157,10 @@ export function PublicHub({ initialProjects, initialIsSignedIn, initialIsAdmin }
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-[72px]">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-[22px] border border-[#e6eae5] bg-white px-6 py-8 shadow-[0_4px_20px_#17251b05] sm:flex-row sm:items-center sm:px-9 sm:py-9">
-          <div><p className="text-[11px] font-semibold uppercase tracking-[.15em] text-emerald-700">One connected network</p><h2 className="mt-2 text-[25px] font-semibold tracking-[-.045em]">A little more connected, every day.</h2><p className="mt-2 max-w-[470px] text-[13px] leading-6 text-[#778078]">Lornet brings independent websites and digital projects together in one open, evolving ecosystem.</p></div>
-          <Link href="/sign-in" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-[#e4e9e4] bg-[#fbfcfb] px-4 text-[12px] font-semibold text-[#28352c] transition hover:border-[#b9cbbd]">Sign in to Lornet <ArrowUpRight size={14} /></Link>
+      <section className="lornet-footer-area mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-[72px]">
+        <div className="lornet-signin-callout relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[22px] border px-6 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-9">
+          <div><p className="lornet-kicker text-[11px] font-semibold uppercase tracking-[.22em]">One connected network</p><h2 className="mt-2 text-[25px] font-semibold tracking-[-.045em]">A little more connected, every day.</h2><p className="mt-2 max-w-[470px] text-[13px] leading-6 text-[#778078]">Lornet brings independent websites and digital projects together in one open, evolving ecosystem.</p></div>
+          <Link href="/sign-in" className="lornet-footer-link inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-4 text-[12px] font-semibold transition">Sign in to Lornet <ArrowUpRight size={14} /></Link>
         </div>
         <footer className="flex flex-col items-start justify-between gap-3 py-8 text-[11px] text-[#8a938c] sm:flex-row sm:items-center"><span className="font-semibold tracking-[-.03em] text-[#556057]">lornet<span className="text-emerald-600">.</span></span><span>Independent projects. Shared possibility.</span><span>Usage analytics record visitor IP, browser/device data, and account email when signed in.</span><span>© {new Date().getFullYear()} Lornet</span></footer>
       </section>
