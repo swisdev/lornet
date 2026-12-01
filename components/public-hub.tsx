@@ -41,8 +41,12 @@ function visit(project: Project, eventType: 'visit' | 'launch') {
 function moveHeroBackground(event: ReactPointerEvent<HTMLElement>) {
   if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const bounds = event.currentTarget.getBoundingClientRect()
-  const x = (event.clientX - bounds.left) / bounds.width - 0.5
-  const y = (event.clientY - bounds.top) / bounds.height - 0.5
+  const positionX = (event.clientX - bounds.left) / bounds.width
+  const positionY = (event.clientY - bounds.top) / bounds.height
+  const x = positionX - 0.5
+  const y = positionY - 0.5
+  event.currentTarget.style.setProperty('--mouse-x', `${positionX * 100}%`)
+  event.currentTarget.style.setProperty('--mouse-y', `${positionY * 100}%`)
   event.currentTarget.style.setProperty('--pointer-x', `${x * 22}px`)
   event.currentTarget.style.setProperty('--pointer-y', `${y * 16}px`)
   event.currentTarget.style.setProperty('--glow-x', `${x * -12}px`)
@@ -50,6 +54,8 @@ function moveHeroBackground(event: ReactPointerEvent<HTMLElement>) {
 }
 
 function resetHeroBackground(event: ReactPointerEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty('--mouse-x', '72%')
+  event.currentTarget.style.setProperty('--mouse-y', '38%')
   event.currentTarget.style.setProperty('--pointer-x', '0px')
   event.currentTarget.style.setProperty('--pointer-y', '0px')
   event.currentTarget.style.setProperty('--glow-x', '0px')
