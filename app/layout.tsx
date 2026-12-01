@@ -5,8 +5,8 @@ import './globals.css'
 import { LORNET_LOGO_SOURCE } from '@/components/lornet-brand'
 
 export const metadata: Metadata = {
-  title: { default: 'Lornet — A connected digital ecosystem', template: '%s | Lornet' },
-  description: 'Explore a connected network of open websites and digital projects built by Lornet.',
+  title: { default: 'Lornet — Describe it. See it. It’s live.', template: '%s | Lornet' },
+  description: 'Describe a website in plain English, refine a live preview, and publish when you’re ready.',
   generator: 'Next.js',
   icons: {
     icon: [{ url: LORNET_LOGO_SOURCE, type: 'image/png' }],
