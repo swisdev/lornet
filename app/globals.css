@@ -1,11 +1,12 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/dm-sans';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, [data-theme='dark'] *));
 
 @theme inline {
   --color-sidebar-ring: var(--sidebar-ring);
@@ -39,76 +40,109 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-code);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
 }
 
 :root {
   color-scheme: light;
-  --background: #f9f9f8;
-  --foreground: #111827;
-  --card: #ffffff;
-  --card-foreground: #111827;
-  --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #111827;
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-2: #f2f1ee;
+  --border: #e6e4df;
+  --text: #16181d;
+  --text-muted: #6b7280;
+  --accent: #5b5bf0;
+  --accent-soft: #eeeeff;
+  --success: #1f9d6b;
+  --warning: #c77a0a;
+  --danger: #d14343;
+  --font-body: 'Inter Variable', Inter, sans-serif;
+  --font-display: 'Inter Tight Variable', 'Inter Tight', sans-serif;
+  --font-code: 'JetBrains Mono', monospace;
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
   --primary-foreground: #ffffff;
-  --secondary: #f1f3f0;
-  --secondary-foreground: #374151;
-  --muted: #f1f3f0;
-  --muted-foreground: #6b7280;
-  --accent: #ecfdf5;
-  --accent-foreground: #047857;
-  --destructive: #dc2626;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #10b981;
-  --chart-1: #059669;
-  --chart-2: #94a3b8;
-  --chart-3: #d6a66b;
-  --chart-4: #879a8d;
-  --chart-5: #b6a4c5;
-  --radius: 0.75rem;
-  --sidebar: #fbfcfa;
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #059669;
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: #ffffff;
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+  --chart-1: var(--accent);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: #8492a6;
+  --chart-5: #9b6bff;
+  --radius: 10px;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ecfdf5;
-  --sidebar-accent-foreground: #047857;
-  --sidebar-border: #e5e7eb;
-  --sidebar-ring: #10b981;
+  --sidebar-accent: var(--accent-soft);
+  --sidebar-accent-foreground: var(--accent);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
 }
 
-.dark {
+:root[data-theme='dark'],
+:root.dark {
   color-scheme: dark;
-  --background: #111827;
-  --foreground: #f9fafb;
-  --card: #1f2937;
-  --card-foreground: #f9fafb;
-  --popover: #1f2937;
-  --popover-foreground: #f9fafb;
-  --primary: #f9fafb;
-  --primary-foreground: #111827;
-  --secondary: #374151;
-  --secondary-foreground: #f9fafb;
-  --muted: #374151;
-  --muted-foreground: #9ca3af;
-  --accent: #374151;
-  --accent-foreground: #f9fafb;
-  --destructive: #ef4444;
-  --border: #374151;
-  --input: #4b5563;
-  --ring: #34d399;
-  --chart-1: #34d399;
-  --chart-2: #94a3b8;
-  --chart-3: #d6a66b;
-  --chart-4: #879a8d;
-  --chart-5: #b6a4c5;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1e222b;
+  --border: #2a2f3a;
+  --text: #f2f3f5;
+  --text-muted: #9aa3b2;
+  --accent: #7c7cff;
+  --accent-soft: #232347;
+  --success: #3cc48d;
+  --warning: #f0a93b;
+  --danger: #f26b6b;
+  --primary-foreground: #0f1115;
+  --accent-foreground: #0f1115;
+  --sidebar-primary-foreground: #0f1115;
+  --sidebar-accent-foreground: #bdbdff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #f2f3f5;
+    --text-muted: #9aa3b2;
+    --accent: #7c7cff;
+    --accent-soft: #232347;
+    --success: #3cc48d;
+    --warning: #f0a93b;
+    --danger: #f26b6b;
+    --primary-foreground: #0f1115;
+    --accent-foreground: #0f1115;
+    --sidebar-primary-foreground: #0f1115;
+    --sidebar-accent-foreground: #bdbdff;
+  }
 }
 
 @layer base {
@@ -121,10 +155,19 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'DM Sans Variable', Arial, Helvetica, sans-serif;
-    background-color: #f9f9f8;
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    background-color: var(--bg);
     cursor: default;
     caret-color: transparent;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+  }
+  code, pre, kbd, samp {
+    font-family: var(--font-code);
   }
   a, button, select, [role='button'], input[type='checkbox'], input[type='radio'] {
     cursor: pointer;
@@ -140,8 +183,8 @@
     -webkit-tap-highlight-color: transparent;
   }
   ::selection {
-    color: #064e3b;
-    background: #d1fae5;
+    color: var(--primary-foreground);
+    background: var(--accent);
   }
 }
 
@@ -163,7 +206,7 @@
 
 .word-serif {
   clip-path: inset(0 100% 0 0);
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Inter Variable', Inter, sans-serif;
   font-size: 1.09em;
   font-weight: 400;
   font-style: italic;
