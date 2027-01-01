@@ -22,9 +22,8 @@ import { useAuth, useGamesData } from '@/components/providers'
 import { GameCard } from '@/components/game-card'
 import { Button } from '@/components/ui/button'
 import type { Game } from '@/lib/games'
-import { SITE_URL } from '@/lib/site'
 
-const SHARE_ORIGIN = SITE_URL
+const SHARE_ORIGIN = 'https://games.lornet.xyz'
 
 export function GamePlayer({ game, related }: { game: Game; related: Game[] }) {
   const router = useRouter()
@@ -137,7 +136,7 @@ export function GamePlayer({ game, related }: { game: Game; related: Game[] }) {
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-white">
           <ArrowLeft size={15} /> All games
         </Link>
-        <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">www.lornet.xyz/games/play/{game.slug}</span>
+        <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">games.lornet.xyz/play/{game.slug}</span>
       </div>
 
       <div className={theaterMode ? 'fixed inset-0 z-50 flex flex-col gap-2 bg-[#05080f] p-3 sm:p-5' : ''}>

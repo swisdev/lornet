@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Heart, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth, useGamesData } from '@/components/providers'
@@ -9,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import type { Game } from '@/lib/games'
 
 export function GameCard({ game }: { game: Game }) {
-  const router = useRouter()
   const { user } = useAuth()
   const { favorites, toggleFavorite } = useGamesData()
   const isFavorite = favorites.includes(game.slug)
@@ -17,7 +15,7 @@ export function GameCard({ game }: { game: Game }) {
   async function handleFavorite() {
     if (!user) {
       toast.error('Sign in to save favorites.', {
-        action: { label: 'Log in', onClick: () => router.push('/login') },
+        action: { label: 'Log in', onClick: () => { window.location.href = '/login' } },
       })
       return
     }

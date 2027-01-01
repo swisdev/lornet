@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { GamePlayer } from '@/components/game-player'
 import { games, getGameBySlug, getRelatedGames } from '@/lib/games'
-import { SITE_ORIGIN, SITE_URL } from '@/lib/site'
 
 export const dynamicParams = false
 
@@ -14,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const game = getGameBySlug(slug)
   if (!game) return { title: 'Game not found' }
-  const url = `${SITE_URL}/play/${game.slug}`
+  const url = `https://games.lornet.xyz/play/${game.slug}`
   return {
     title: `${game.title} — Play free online`,
     description: game.description,
@@ -24,13 +23,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       description: game.description,
       url,
       type: 'website',
-      images: [{ url: `${SITE_ORIGIN}${game.thumbnail}`, alt: game.title }],
+      images: [{ url: `https://games.lornet.xyz${game.thumbnail}`, alt: game.title }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${game.title} | Lornet Games`,
       description: game.description,
-      images: [`${SITE_ORIGIN}${game.thumbnail}`],
+      images: [`https://games.lornet.xyz${game.thumbnail}`],
     },
   }
 }

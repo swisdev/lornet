@@ -6,14 +6,13 @@ import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { SITE_ORIGIN, SITE_URL } from '@/lib/site'
 
-const siteUrl = SITE_URL
+const siteUrl = 'https://games.lornet.xyz'
 const title = 'Lornet Games — Play instantly in your browser'
 const description = 'Lornet Games is a fast, free browser arcade. Jump into action, shooter, racing, puzzle, sports and two-player games instantly — no downloads, no stress.'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ORIGIN),
+  metadataBase: new URL(siteUrl),
   title: { default: title, template: '%s | Lornet Games' },
   description,
   applicationName: 'Lornet Games',
@@ -34,8 +33,8 @@ export const metadata: Metadata = {
     images: [`${siteUrl}/images/og-cover.png`],
   },
   icons: {
-    icon: `${siteUrl}/icon.png`,
-    apple: `${siteUrl}/icon.png`,
+    icon: '/icon.png',
+    apple: '/icon.png',
   },
 }
 

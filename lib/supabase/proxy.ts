@@ -18,7 +18,7 @@ export async function updateSession(request: NextRequest) {
     },
   })
   try {
-    await Promise.race([supabase.auth.getUser(), new Promise((resolve) => setTimeout(resolve, 1200))])
+    await supabase.auth.getUser()
   } catch {
     // If the auth service is unreachable, let the request proceed; pages handle the missing session.
   }

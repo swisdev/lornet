@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Heart, LoaderCircle, Mail, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
-import { withBasePath } from '@/lib/site'
 import { useAuth } from '@/components/providers'
 import { Button } from '@/components/ui/button'
 
@@ -65,7 +64,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             email: normalizedEmail,
             password,
             options: {
-              emailRedirectTo: `${window.location.origin}${withBasePath('/auth/callback')}`,
+              emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/auth/callback`,
             },
           }),
           6000,
@@ -123,7 +122,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </ul>
         <div className="mt-10 flex gap-3">
           {['neon-snake', 'star-drift', 'pixel-paddle'].map((slug) => (
-            <img key={slug} src={withBasePath(`/images/games/${slug}.png`)} alt="" aria-hidden="true" className="h-20 w-32 rounded-xl border border-[#1f2937] object-cover shadow-lg" />
+            <img key={slug} src={`/images/games/${slug}.png`} alt="" aria-hidden="true" className="h-20 w-32 rounded-xl border border-[#1f2937] object-cover shadow-lg" />
           ))}
         </div>
       </section>

@@ -1,5 +1,3 @@
-import { withBasePath } from '@/lib/site'
-
 export const GAME_CATEGORIES = [
   'All',
   'Action',
@@ -25,14 +23,14 @@ export type Game = {
   featured: boolean
 }
 
-const ARCADE = withBasePath('/games/arcade.html')
+const ARCADE = '/games/arcade.html'
 
 export const games: Game[] = [
   {
     slug: 'neon-snake',
     title: 'Neon Snake',
     category: 'Puzzle',
-    thumbnail: withBasePath('/images/games/neon-snake.png'),
+    thumbnail: '/images/games/neon-snake.png',
     embedUrl: `${ARCADE}?game=snake`,
     description: 'Grow the longest glowing snake on the grid. Every orb makes you faster, and the walls are very real.',
     controls: 'Arrow keys or WASD to steer · Space to restart',
@@ -42,7 +40,7 @@ export const games: Game[] = [
     slug: 'block-breaker',
     title: 'Block Breaker',
     category: 'Action',
-    thumbnail: withBasePath('/images/games/block-breaker.png'),
+    thumbnail: '/images/games/block-breaker.png',
     embedUrl: `${ARCADE}?game=breaker`,
     description: 'Bounce the ball, smash every neon brick, and keep it off the floor. Speed climbs with every row you clear.',
     controls: 'Mouse or ← / → to move the paddle · Space to launch',
@@ -52,7 +50,7 @@ export const games: Game[] = [
     slug: 'star-drift',
     title: 'Star Drift',
     category: 'Shooter',
-    thumbnail: withBasePath('/images/games/star-drift.png'),
+    thumbnail: '/images/games/star-drift.png',
     embedUrl: `${ARCADE}?game=shooter`,
     description: 'A tiny arcade space shooter. Dodge falling raiders, hold the line, and chase a high score that never quite feels safe.',
     controls: 'Arrow keys or WASD to move · Space to fire',
@@ -62,7 +60,7 @@ export const games: Game[] = [
     slug: 'pixel-paddle',
     title: 'Pixel Paddle',
     category: '2-Player',
-    thumbnail: withBasePath('/images/games/pixel-paddle.png'),
+    thumbnail: '/images/games/pixel-paddle.png',
     embedUrl: `${ARCADE}?game=pong`,
     description: 'Classic couch rivalry for two players on one keyboard. First paddle to 7 points takes the match.',
     controls: 'Player 1: W / S · Player 2: ↑ / ↓ · Space to serve',
@@ -72,7 +70,7 @@ export const games: Game[] = [
     slug: 'stickman-sprint',
     title: 'Stickman Sprint',
     category: 'Stickman',
-    thumbnail: withBasePath('/images/games/stickman-sprint.png'),
+    thumbnail: '/images/games/stickman-sprint.png',
     embedUrl: `${ARCADE}?game=runner`,
     description: 'Sprint across the rooftops, hop the glowing barriers, and see how far your timing can take you.',
     controls: 'Space / ↑ / click to jump · Press again for a short double jump',
@@ -82,7 +80,7 @@ export const games: Game[] = [
     slug: 'turbo-lane',
     title: 'Turbo Lane',
     category: 'Racing',
-    thumbnail: withBasePath('/images/games/turbo-lane.png'),
+    thumbnail: '/images/games/turbo-lane.png',
     embedUrl: `${ARCADE}?game=racer`,
     description: 'Weave through traffic on a neon highway. The lanes get busier, the speed creeps up, and one touch ends the run.',
     controls: '← / → or A / D to switch lanes',
@@ -92,7 +90,7 @@ export const games: Game[] = [
     slug: 'dot-merge',
     title: 'Dot Merge',
     category: 'IO Games',
-    thumbnail: withBasePath('/images/games/dot-merge.png'),
+    thumbnail: '/images/games/dot-merge.png',
     embedUrl: `${ARCADE}?game=merge`,
     description: 'Slide the grid, merge matching dots, and chase a bigger number in this quick 2048-style puzzle.',
     controls: 'Arrow keys or WASD to slide tiles · R to restart',
@@ -102,7 +100,7 @@ export const games: Game[] = [
     slug: 'hoop-shot',
     title: 'Hoop Shot',
     category: 'Sports',
-    thumbnail: withBasePath('/images/games/hoop-shot.png'),
+    thumbnail: '/images/games/hoop-shot.png',
     embedUrl: `${ARCADE}?game=hoop`,
     description: 'Time the power bar, release the shot, and drain baskets before the clock runs dry.',
     controls: 'Space / click to set power and shoot',
