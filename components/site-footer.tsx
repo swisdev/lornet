@@ -34,7 +34,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-[#1f2937] pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} Lornet Games. Play something good.</span>
-          <span className="font-mono text-[11px] text-muted-foreground/80">games.lornet.xyz</span>
+          <span className="font-mono text-[11px] text-muted-foreground/80">www.lornet.xyz/games</span>
         </div>
       </div>
     </footer>

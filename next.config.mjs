@@ -1,7 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  basePath: '/games',
   images: {
     unoptimized: true,
+  },
+  async redirects() {
+    return [
+      { source: '/', destination: '/games', basePath: false, permanent: false },
+      { source: '/index', destination: '/games', basePath: false, permanent: false },
+    ]
   },
   async headers() {
     return [{
