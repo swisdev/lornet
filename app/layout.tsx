@@ -1,44 +1,65 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { cookies } from 'next/headers'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
-import { LORNET_LOGO_SOURCE } from '@/components/lornet-brand'
+import { Providers } from '@/components/providers'
+import { SiteHeader } from '@/components/site-header'
+import { SiteFooter } from '@/components/site-footer'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+
+const siteUrl = 'https://games.lornet.xyz'
+const title = 'Lornet Games — Play instantly in your browser'
+const description = 'Lornet Games is a fast, free browser arcade. Jump into action, shooter, racing, puzzle, sports and two-player games instantly — no downloads, no stress.'
 
 export const metadata: Metadata = {
-  title: { default: 'Lornet — Describe it. See it. It’s live.', template: '%s | Lornet' },
-  description: 'Describe a website in plain English, refine a live preview, and publish when you’re ready.',
-  generator: 'Next.js',
+  metadataBase: new URL(siteUrl),
+  title: { default: title, template: '%s | Lornet Games' },
+  description,
+  applicationName: 'Lornet Games',
+  keywords: ['Lornet Games', 'browser games', 'free online games', 'instant play games', 'html5 games', 'unblocked games'],
+  alternates: { canonical: siteUrl },
+  openGraph: {
+    type: 'website',
+    url: siteUrl,
+    siteName: 'Lornet Games',
+    title,
+    description,
+    images: [{ url: `${siteUrl}/images/og-cover.png`, width: 1200, height: 630, alt: 'Lornet Games — play instantly' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [`${siteUrl}/images/og-cover.png`],
+  },
   icons: {
-    icon: [{ url: LORNET_LOGO_SOURCE, type: 'image/png' }],
-    shortcut: LORNET_LOGO_SOURCE,
-    apple: LORNET_LOGO_SOURCE,
+    icon: '/icon.png',
+    apple: '/icon.png',
   },
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FAFAF8' },
-    { media: '(prefers-color-scheme: dark)', color: '#0F1115' },
-  ],
-  userScalable: true,
+  colorScheme: 'dark',
+  themeColor: '#0B0F19',
   width: 'device-width',
   initialScale: 1,
+  userScalable: true,
 }
 
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
-  const cookieStore = await cookies()
-  const savedTheme = cookieStore.get('lornet-theme')?.value
-  const theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : undefined
-
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme={theme} className={theme === 'dark' ? 'dark' : theme === 'light' ? 'light' : undefined}>
+    <html lang="en" className="dark" data-scroll-behavior="smooth">
       <body className="antialiased">
-        {children}
+        <Providers>
+          <TooltipProvider delay={200}>
+            <div className="flex min-h-screen flex-col">
+              <SiteHeader />
+              <div className="flex-1">{children}</div>
+              <SiteFooter />
+            </div>
+            <Toaster position="bottom-right" richColors closeButton />
+          </TooltipProvider>
+        </Providers>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
