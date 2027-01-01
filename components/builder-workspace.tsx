@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
-import { ArrowLeft, ArrowRight, Check, History, Monitor, Redo2, Send, Smartphone, Tablet, Undo2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, History, Monitor, Redo2, Send, Smartphone, Tablet, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
