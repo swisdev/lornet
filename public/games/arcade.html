@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lornet Games — Arcade</title>
+<style>
+  html,body{margin:0;height:100%;background:#05080f;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center;font-family:ui-sans-serif,system-ui,sans-serif}
+  canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540" tabindex="0" aria-label="Playable game"></canvas>
+<script>
+(() => {
+  'use strict'
+  const canvas = document.getElementById('game')
+  const ctx = canvas.getContext('2d')
+  const W = canvas.width, H = canvas.height
+  const gameKey = new URLSearchParams(location.search).get('game') || 'snake'
+  const held = new Set()
+  let tapKey = '', pointerDown = false, pointerMoved = false, pointerX = W / 2, pointerY = H / 2
+
+  const CY = '#22d3ee', IND = '#818cf8', PINK = '#f472b6', AMBER = '#fbbf24', GREEN = '#34d399', TEXT = '#e8eefc', MUTE = '#94a3b8'
+
+  function updatePointer(e) {
+    const r = canvas.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    pointerX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * W
+    pointerY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * H
+    pointerMoved = true
+  }
+
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase()
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault()
+    if (!held.has(k) && (k === ' ' || k === 'enter' || k === 'r' || k.startsWith('arrow') || ['w', 'a', 's', 'd'].includes(k))) tapKey = k
+    held.add(k)
+  })
+  addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()))
+  addEventListener('blur', () => { held.clear(); pointerDown = false })
+  canvas.addEventListener('pointerdown', (e) => { canvas.focus(); pointerDown = true; tapKey = 'pointer'; updatePointer(e) })
+  addEventListener('pointerup', () => { pointerDown = false })
+  canvas.addEventListener('pointermove', updatePointer)
+
+  const left = () => held.has('arrowleft') || held.has('a')
+  const right = () => held.has('arrowright') || held.has('d')
+  const up = () => held.has('arrowup') || held.has('w')
+  const down = () => held.has('arrowdown') || held.has('s')
+  const rand = (a, b) => a + Math.random() * (b - a)
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  function rr(x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2)
+    ctx.beginPath()
+    ctx.moveTo(x + radius, y)
+    ctx.arcTo(x + w, y, x + w, y + h, radius)
+    ctx.arcTo(x + w, y + h, x, y + h, radius)
+    ctx.arcTo(x, y + h, x, y, radius)
+    ctx.arcTo(x, y, x + w, y, radius)
+    ctx.closePath()
+  }
+  function label(text, x, y, size, color, align, weight) {
+    ctx.save()
+    ctx.font = (weight || 700) + ' ' + size + 'px ui-sans-serif, system-ui, sans-serif'
+    ctx.fillStyle = color || TEXT
+    ctx.textAlign = align || 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, x, y)
+    ctx.restore()
+  }
+  function overlay(title, sub) {
+    ctx.save()
+    ctx.fillStyle = 'rgba(5,8,15,.78)'
+    ctx.fillRect(0, 0, W, H)
+    label(title, W / 2, H / 2 - 26, 42, '#ffffff', 'center')
+    label(sub, W / 2, H / 2 + 30, 18, '#9fb3d1', 'center', 500)
+    ctx.restore()
+  }
+
+  // ---------------- Snake ----------------
+  function makeSnake() {
+    const cell = 30, cols = W / cell, rows = H / cell
+    let snake, dir, nextDir, food, score, acc, over
+    function spawnFood() {
+      let p
+      do { p = { x: Math.floor(rand(0, cols)), y: 1 + Math.floor(rand(0, rows - 1)) } } while (snake.some(s => s.x === p.x && s.y === p.y))
+      return p
+    }
+    function reset() {
+      snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }]
+      dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 }; food = spawnFood(); score = 0; acc = 0; over = false
+    }
+    function setDir(k) {
+      const map = { arrowleft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, arrowright: { x: 1, y: 0 }, d: { x: 1, y: 0 }, arrowup: { x: 0, y: -1 }, w: { x: 0, y: -1 }, arrowdown: { x: 0, y: 1 }, s: { x: 0, y: 1 } }
+      const d = map[k]
+      if (d && !(d.x === -dir.x && d.y === -dir.y)) nextDir = d
+    }
+    reset()
+    return {
+      update(dt) {
+        if (over) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r') reset(); return }
+        setDir(tapKey)
+        acc += dt
+        const step = Math.max(0.055, 0.12 - score * 0.0025)
+        if (acc < step) return
+        acc = 0; dir = nextDir
+        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y }
+        if (head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows || snake.some(s => s.x === head.x && s.y === head.y)) { over = true; return }
+        snake.unshift(head)
+        if (head.x === food.x && head.y === food.y) { score += 1; food = spawnFood() } else snake.pop()
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = 'rgba(148,163,184,.12)'
+        for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) ctx.fillRect(x * cell + cell / 2 - 1, y * cell + cell / 2 - 1, 2, 2)
+        ctx.save(); ctx.shadowColor = CY; ctx.shadowBlur = 18; ctx.fillStyle = '#67e8f9'
+        ctx.beginPath(); ctx.arc(food.x * cell + cell / 2, food.y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? CY : 'rgba(34,211,238,' + Math.max(0.25, 1 - i / (snake.length + 4)) + ')'
+          rr(s.x * cell + 3, s.y * cell + 3, cell - 6, cell - 6, 8); ctx.fill()
+        })
+        label('Score ' + score, 24, 28, 20, TEXT)
+        label('Arrows / WASD to steer · Space to restart', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay('Game over', 'Score ' + score + ' · Press Space to restart')
+      },
+    }
+  }
+
+  // ---------------- Block Breaker ----------------
+  function makeBreaker() {
+    const pad = { x: W / 2 - 65, y: 486, w: 130, h: 14 }
+    const ball = { x: 0, y: 0, vx: 0, vy: 0, r: 8, stuck: true }
+    let bricks, score, state, lives
+    const rows = 5, cols = 10
+    function reset() {
+      pad.x = W / 2 - 65; score = 0; lives = 3; state = 'playing'
+      ball.stuck = true; snapBall()
+      bricks = []
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) bricks.push({ x: 42 + c * 88, y: 70 + r * 32, w: 78, h: 22, alive: true, color: [CY, IND, PINK, AMBER, GREEN][r] })
+    }
+    function snapBall() { ball.x = pad.x + pad.w / 2; ball.y = pad.y - ball.r - 2; ball.vx = 0; ball.vy = 0 }
+    function launch() {
+      ball.stuck = false
+      const dir = Math.random() < 0.5 ? -1 : 1
+      ball.vx = 230 * dir; ball.vy = -420
+    }
+    reset()
+    return {
+      update(dt) {
+        if (state === 'over') { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r') reset(); return }
+        if (left()) pad.x -= 620 * dt
+        if (right()) pad.x += 620 * dt
+        if (pointerMoved && !left() && !right()) pad.x += (pointerX - pad.w / 2 - pad.x) * 0.25
+        pad.x = clamp(pad.x, 8, W - pad.w - 8)
+        if (ball.stuck) { snapBall(); if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'pointer') launch(); return }
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt
+        if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) }
+        if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) }
+        if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) }
+        if (ball.vy > 0 && ball.y + ball.r >= pad.y && ball.y - ball.r <= pad.y + pad.h && ball.x >= pad.x - ball.r && ball.x <= pad.x + pad.w + ball.r) {
+          const hit = clamp((ball.x - (pad.x + pad.w / 2)) / (pad.w / 2), -1, 1)
+          const speed = Math.min(700, Math.hypot(ball.vx, ball.vy) * 1.025)
+          ball.vx = hit * speed * 0.78; ball.vy = -Math.sqrt(Math.max(140 * 140, speed * speed - ball.vx * ball.vx)); ball.y = pad.y - ball.r - 1
+        }
+        if (ball.y - ball.r > H) {
+          lives -= 1
+          if (lives <= 0) { state = 'over' } else { ball.stuck = true; snapBall() }
+        }
+        for (const b of bricks) {
+          if (!b.alive) continue
+          if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+            b.alive = false; score += 10
+            const fromLeft = Math.abs(ball.x - (b.x - ball.r)) < 10 || Math.abs(ball.x - (b.x + b.w + ball.r)) < 10
+            if (fromLeft) ball.vx = -ball.vx; else ball.vy = -ball.vy
+            break
+          }
+        }
+        if (bricks.every(b => !b.alive)) { state = 'won' }
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        bricks.forEach(b => { if (!b.alive) return; ctx.save(); ctx.shadowColor = b.color; ctx.shadowBlur = 10; ctx.fillStyle = b.color; rr(b.x, b.y, b.w, b.h, 6); ctx.fill(); ctx.restore() })
+        ctx.fillStyle = CY; rr(pad.x, pad.y, pad.w, pad.h, 7); ctx.fill()
+        ctx.save(); ctx.shadowColor = '#e0f2fe'; ctx.shadowBlur = 20; ctx.fillStyle = '#ffffff'
+        ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        label('Score ' + score, 24, 28, 20, TEXT)
+        label('Lives ' + lives, W / 2, 28, 16, MUTE, 'center', 500)
+        label('Mouse / ← → to move · Space to launch', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (ball.stuck && state === 'playing') label('Press Space or click to launch', W / 2, H / 2 + 80, 16, '#9fb3d1', 'center', 500)
+        if (state === 'over') overlay('Game over', 'Score ' + score + ' · Press Space to restart')
+        if (state === 'won') overlay('You cleared it!', 'Score ' + score + ' · Press Space to play again')
+      },
+    }
+  }
+
+  // ---------------- Star Drift ----------------
+  function makeShooter() {
+    let player, bullets, enemies, spawnTimer, fireTimer, score, over, elapsed
+    const keysMap = {}
+    for (let i = 0; i < 90; i++) keysMap[i] = { x: Math.random() * W, y: Math.random() * H, s: rand(0.3, 1.4), b: rand(0.3, 1) }
+    const stars = Object.values(keysMap)
+    function reset() { player = { x: W / 2, y: H - 70 }; bullets = []; enemies = []; spawnTimer = 0.5; fireTimer = 0; score = 0; over = false; elapsed = 0; pointerMoved = false }
+    reset()
+    return {
+      update(dt) {
+        if (over) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r') reset(); return }
+        elapsed += dt
+        if (left()) player.x -= 460 * dt
+        if (right()) player.x += 460 * dt
+        if (pointerMoved) player.x += (pointerX - player.x) * Math.min(1, dt * 9)
+        player.x = clamp(player.x, 34, W - 34)
+        fireTimer -= dt
+        if ((held.has(' ') || pointerDown) && fireTimer <= 0) { bullets.push({ x: player.x, y: player.y - 20, vy: -640 }); fireTimer = 0.14 }
+        bullets.forEach(b => { b.y += b.vy * dt })
+        bullets = bullets.filter(b => b.y > -20)
+        spawnTimer -= dt
+        if (spawnTimer <= 0) { spawnTimer = Math.max(0.32, 0.8 - elapsed * 0.012); enemies.push({ x: rand(40, W - 40), y: -26, vy: rand(110, 170) + elapsed * 4, r: 18, phase: Math.random() * 6 }) }
+        enemies.forEach(e => { e.y += e.vy * dt; e.x += Math.sin(elapsed * 1.6 + e.phase) * 26 * dt })
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i]
+          if (e.y > H + 40) { enemies.splice(i, 1); continue }
+          if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + 18) { over = true; return }
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j]
+            if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 5) { enemies.splice(i, 1); bullets.splice(j, 1); score += 10; break }
+          }
+        }
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        stars.forEach(s => { s.y = (s.y + s.s * 14 * 1) % H; ctx.fillStyle = 'rgba(191,219,254,' + s.b * 0.6 + ')'; ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2) })
+        bullets.forEach(b => { ctx.fillStyle = '#a5f3fc'; ctx.fillRect(b.x - 2, b.y - 14, 4, 14) })
+        enemies.forEach(e => { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI / 4); ctx.shadowColor = IND; ctx.shadowBlur = 16; ctx.fillStyle = IND; ctx.fillRect(-e.r * 0.7, -e.r * 0.7, e.r * 1.4, e.r * 1.4); ctx.restore() })
+        ctx.save(); ctx.shadowColor = CY; ctx.shadowBlur = 20; ctx.fillStyle = CY
+        ctx.beginPath(); ctx.moveTo(player.x, player.y - 24); ctx.lineTo(player.x + 24, player.y + 18); ctx.lineTo(player.x, player.y + 9); ctx.lineTo(player.x - 24, player.y + 18); ctx.closePath(); ctx.fill(); ctx.restore()
+        label('Score ' + score, 24, 28, 20, TEXT)
+        label('Arrows / WASD or mouse to move · Hold Space / mouse to fire', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay('Ship down', 'Score ' + score + ' · Press Space to restart')
+      },
+    }
+  }
+
+  // ---------------- Pixel Paddle ----------------
+  function makePong() {
+    let leftP, rightP, ball, scoreL, scoreR, serveTimer, winner
+    function reset() { leftP = { y: H / 2 - 52 }; rightP = { y: H / 2 - 52 }; scoreL = 0; scoreR = 0; winner = ''; serve(1) }
+    function serve(dir) { ball = { x: W / 2, y: H / 2 - 140, vx: 360 * dir, vy: rand(-140, 140), r: 8 }; serveTimer = 0.85 }
+    reset()
+    return {
+      update(dt) {
+        if (winner) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r') reset(); return }
+        if (held.has('w')) leftP.y -= 480 * dt
+        if (held.has('s')) leftP.y += 480 * dt
+        if (up()) rightP.y -= 480 * dt
+        if (down()) rightP.y += 480 * dt
+        leftP.y = clamp(leftP.y, 8, H - 112); rightP.y = clamp(rightP.y, 8, H - 112)
+        if (serveTimer > 0) { serveTimer -= dt; if (serveTimer <= 0 && (tapKey === ' ' || tapKey === 'enter' || tapKey === 'pointer')) serveTimer = 0; return }
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt
+        if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) }
+        if (ball.y + ball.r > H) { ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy) }
+        if (ball.x - ball.r < 46 && ball.x > 22 && ball.y > leftP.y - 6 && ball.y < leftP.y + 112) {
+          ball.vx = Math.abs(ball.vx) * 1.045; ball.vy += ((ball.y - (leftP.y + 56)) / 56) * 160; ball.x = 46 + ball.r
+        }
+        if (ball.x + ball.r > W - 46 && ball.x < W - 22 && ball.y > rightP.y - 6 && ball.y < rightP.y + 112) {
+          ball.vx = -Math.abs(ball.vx) * 1.045; ball.vy += ((ball.y - (rightP.y + 56)) / 56) * 160; ball.x = W - 46 - ball.r
+        }
+        if (ball.x < -20) { scoreR++; scoreR >= 7 ? (winner = 'Player 2 wins!') : serve(-1) }
+        if (ball.x > W + 20) { scoreL++; scoreL >= 7 ? (winner = 'Player 1 wins!') : serve(1) }
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        ctx.strokeStyle = 'rgba(148,163,184,.25)'; ctx.lineWidth = 2; ctx.setLineDash([10, 14])
+        ctx.beginPath(); ctx.moveTo(W / 2, 30); ctx.lineTo(W / 2, H - 30); ctx.stroke(); ctx.setLineDash([])
+        ctx.fillStyle = CY; rr(24, leftP.y, 16, 104, 8); ctx.fill()
+        ctx.fillStyle = IND; rr(W - 40, rightP.y, 16, 104, 8); ctx.fill()
+        ctx.save(); ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        label(String(scoreL), W / 2 - 70, 64, 54, CY, 'center')
+        label(String(scoreR), W / 2 + 70, 64, 54, IND, 'center')
+        label('P1: W / S    P2: ↑ / ↓    first to 7', W / 2, H - 22, 13, MUTE, 'center', 500)
+        if (!winner && serveTimer > 0) label('Press Space to serve', W / 2, H / 2 + 70, 18, '#9fb3d1', 'center', 500)
+        if (winner) overlay(winner, 'Press Space to play again')
+      },
+    }
+  }
+
+  // ---------------- Stickman Sprint ----------------
+  function makeRunner() {
+    const ground = 452
+    let player, obstacles, nextSpawn, speed, distance, over, runTime, skyline
+    function makeSkyline() { const arr = []; for (let i = 0; i < 26; i++) arr.push({ x: i * 58, w: rand(34, 54), h: rand(80, 220) }); return arr }
+    function reset() { player = { x: 190, y: ground, vy: 0, jumps: 0 }; obstacles = []; nextSpawn = 0.9; speed = 440; distance = 0; over = false; runTime = 0; skyline = makeSkyline() }
+    reset()
+    return {
+      update(dt) {
+        if (over) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r' || tapKey === 'pointer') reset(); return }
+        runTime += dt; speed = Math.min(820, 440 + distance * 0.035); distance += speed * dt / 90
+        skyline.forEach(b => { b.x -= speed * dt * 0.18; if (b.x + b.w < 0) { b.x += 26 * 58; b.h = rand(80, 220) } })
+        if (tapKey === ' ' || tapKey === 'arrowup' || tapKey === 'w' || tapKey === 'pointer') {
+          if (player.jumps < 2) { player.vy = player.jumps === 0 ? -860 : -760; player.jumps += 1 }
+        }
+        player.vy += 2400 * dt; player.y += player.vy * dt
+        if (player.y >= ground) { player.y = ground; player.vy = 0; player.jumps = 0 }
+        nextSpawn -= dt
+        if (nextSpawn <= 0) { nextSpawn = rand(0.75, 1.35); obstacles.push({ x: W + 30, w: rand(26, 44), h: rand(42, 90) }) }
+        obstacles.forEach(o => { o.x -= speed * dt })
+        obstacles = obstacles.filter(o => o.x + o.w > -10)
+        for (const o of obstacles) {
+          if (player.x + 16 > o.x && player.x - 16 < o.x + o.w && player.y > ground - o.h) { over = true; return }
+        }
+      },
+      draw() {
+        const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0a1024'); sky.addColorStop(1, '#0f1b33')
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = '#101c36'; skyline.forEach(b => { ctx.fillRect(b.x, ground - 56 - b.h, b.w, b.h) })
+        ctx.fillStyle = '#0a1326'; rr(0, ground - 56, W, 60, 0); ctx.fill()
+        ctx.fillStyle = CY; ctx.globalAlpha = 0.75; ctx.fillRect(0, ground, W, 3); ctx.globalAlpha = 1
+        ctx.fillStyle = AMBER; ctx.globalAlpha = 0.65; ctx.fillRect(0, ground - 56, W, 2); ctx.globalAlpha = 1
+        ctx.fillStyle = '#091120'; ctx.fillRect(0, ground, W, H - ground)
+        obstacles.forEach(o => { ctx.save(); ctx.shadowColor = CY; ctx.shadowBlur = 16; ctx.fillStyle = CY; rr(o.x, ground - o.h, o.w, o.h, 5); ctx.fill(); ctx.restore() })
+        const swing = Math.sin(runTime * (over ? 0 : 16)) * 0.7
+        const py = player.y
+        ctx.strokeStyle = '#f8fafc'; ctx.fillStyle = '#f8fafc'; ctx.lineWidth = 5; ctx.lineCap = 'round'
+        ctx.beginPath(); ctx.arc(player.x, py - 84, 10, 0, Math.PI * 2); ctx.fill()
+        ctx.beginPath(); ctx.moveTo(player.x, py - 72); ctx.lineTo(player.x, py - 38); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(player.x, py - 62); ctx.lineTo(player.x - 18 - swing * 8, py - 44); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(player.x, py - 62); ctx.lineTo(player.x + 18 + swing * 8, py - 46); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(player.x, py - 38); ctx.lineTo(player.x - 14 - swing * 10, py); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(player.x, py - 38); ctx.lineTo(player.x + 14 + swing * 10, py); ctx.stroke()
+        label('Distance ' + Math.floor(distance) + 'm', 24, 28, 20, TEXT)
+        label('Space / ↑ / click to jump (double jump allowed)', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay('Tripped up!', 'Distance ' + Math.floor(distance) + 'm · Press Space or click to restart')
+      },
+    }
+  }
+
+  // ---------------- Turbo Lane ----------------
+  function makeRacer() {
+    const laneW = W / 4
+    let lane, carX, obstacles, spawnTimer, speed, score, over, scroll
+    function laneCenter(i) { return laneW * i + laneW / 2 }
+    function reset() { lane = 1; carX = laneCenter(1); obstacles = []; spawnTimer = 0.8; speed = 380; score = 0; over = false; scroll = 0 }
+    reset()
+    return {
+      update(dt) {
+        if (over) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r' || tapKey === 'pointer') reset(); return }
+        if (tapKey === 'arrowleft' || tapKey === 'a') lane = Math.max(0, lane - 1)
+        if (tapKey === 'arrowright' || tapKey === 'd') lane = Math.min(3, lane + 1)
+        carX += (laneCenter(lane) - carX) * Math.min(1, dt * 12)
+        speed = Math.min(980, speed + dt * 14); score += dt * speed / 90; scroll = (scroll + speed * dt) % 70
+        spawnTimer -= dt
+        if (spawnTimer <= 0) {
+          spawnTimer = Math.max(0.36, rand(0.6, 1.05) - score * 0.0016)
+          const free = [0, 1, 2, 3].filter(i => !obstacles.some(o => o.lane === i && o.y < 240))
+          if (free.length) obstacles.push({ lane: free[Math.floor(Math.random() * free.length)], y: -90, speed: rand(0.78, 0.98), color: [IND, PINK, AMBER, GREEN][Math.floor(Math.random() * 4)] })
+        }
+        for (const o of obstacles) o.y += speed * o.speed * dt
+        obstacles = obstacles.filter(o => o.y < H + 100)
+        for (const o of obstacles) if (o.lane === lane && Math.abs(o.y - (H - 126)) < 72) { over = true; return }
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = '#0d1830'; ctx.fillRect(0, 0, W, H)
+        ctx.strokeStyle = 'rgba(148,163,184,.25)'; ctx.lineWidth = 3; ctx.setLineDash([34, 36]); ctx.lineDashOffset = -scroll
+        for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(laneW * i, 0); ctx.lineTo(laneW * i, H); ctx.stroke() }
+        ctx.setLineDash([])
+        obstacles.forEach(o => { const x = laneCenter(o.lane) - 28; ctx.save(); ctx.shadowColor = o.color; ctx.shadowBlur = 14; ctx.fillStyle = o.color; rr(x, o.y - 42, 56, 84, 14); ctx.fill(); ctx.restore(); ctx.fillStyle = 'rgba(5,8,15,.5)'; rr(x + 8, o.y - 24, 40, 24, 6); ctx.fill() })
+        ctx.save(); ctx.shadowColor = CY; ctx.shadowBlur = 20; ctx.fillStyle = CY; rr(carX - 28, H - 168, 56, 84, 14); ctx.fill(); ctx.restore()
+        ctx.fillStyle = 'rgba(5,8,15,.55)'; rr(carX - 20, H - 148, 40, 24, 6); ctx.fill()
+        label('Score ' + Math.floor(score), 24, 28, 20, TEXT)
+        label('← → or A / D to switch lanes', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay('Crash!', 'Score ' + Math.floor(score) + ' · Press Space or click to try again')
+      },
+    }
+  }
+
+  // ---------------- Dot Merge (2048) ----------------
+  function makeMerge() {
+    const size = 104, gap = 12, board = size * 4 + gap * 3, ox = (W - board) / 2, oy = 62
+    let grid, score, over, won
+    const colors = { 2: '#0e7490', 4: '#0891b2', 8: '#06b6d4', 16: '#4f46e5', 32: '#6d28d9', 64: '#a21caf', 128: '#b45309', 256: '#c2410c', 512: '#b91c1c', 1024: '#15803d', 2048: '#ca8a04' }
+    function newGrid() { return Array.from({ length: 4 }, () => [0, 0, 0, 0]) }
+    function addTile() {
+      const open = []
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!grid[r][c]) open.push([r, c])
+      if (!open.length) return
+      const [r, c] = open[Math.floor(Math.random() * open.length)]
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4
+    }
+    function reset() { grid = newGrid(); score = 0; over = false; won = false; addTile(); addTile() }
+    function canMove() {
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+        if (!grid[r][c]) return true
+        if (r < 3 && grid[r][c] === grid[r + 1][c]) return true
+        if (c < 3 && grid[r][c] === grid[r][c + 1]) return true
+      }
+      return false
+    }
+    function move(dir) {
+      const before = JSON.stringify(grid)
+      const rows = dir === 'up' || dir === 'down'
+      for (let i = 0; i < 4; i++) {
+        let line = []
+        for (let j = 0; j < 4; j++) line.push(rows ? grid[j][i] : grid[i][j])
+        if (dir === 'right' || dir === 'down') line.reverse()
+        line = line.filter(v => v)
+        for (let k = 0; k < line.length - 1; k++) {
+          if (line[k] === line[k + 1]) { line[k] *= 2; score += line[k]; line.splice(k + 1, 1); if (line[k] === 2048) won = true }
+        }
+        while (line.length < 4) line.push(0)
+        if (dir === 'right' || dir === 'down') line.reverse()
+        for (let j = 0; j < 4; j++) { if (rows) grid[j][i] = line[j]; else grid[i][j] = line[j] }
+      }
+      if (JSON.stringify(grid) !== before) {
+        addTile()
+        if (!canMove()) over = true
+      }
+    }
+    reset()
+    return {
+      update() {
+        if (tapKey === 'r' || tapKey === ' ') { reset(); return }
+        if (over) return
+        const map = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down' }
+        if (map[tapKey]) move(map[tapKey])
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = '#111a2d'; rr(ox - 14, oy - 14, board + 28, board + 28, 22); ctx.fill()
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const x = ox + c * (size + gap), y = oy + r * (size + gap), v = grid[r][c]
+          ctx.fillStyle = v ? (colors[v] || '#eab308') : '#0b1220'
+          rr(x, y, size, size, 16); ctx.fill()
+          if (v) label(String(v), x + size / 2, y + size / 2 + 2, String(v).length > 3 ? 30 : 42, '#ffffff', 'center')
+        }
+        label('Score ' + score, 24, 28, 20, TEXT)
+        label('Arrow keys / WASD to slide · R to restart', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay('No moves left', 'Score ' + score + ' · Press R or Space to restart')
+        if (won && !over) label('2048 achieved!', W - 24, 28, 16, AMBER, 'right')
+      },
+    }
+  }
+
+  // ---------------- Hoop Shot ----------------
+  function makeHoop() {
+    let ball, hoop, power, powerDir, timer, score, over, message, messageTime, shotTime
+    function reset() {
+      ball = { x: 190, y: 470, vx: 0, vy: 0, r: 14, active: false, prevY: 470 }
+      hoop = { x: 780, y: 260, half: 46, dir: 1 }
+      power = 0.35; powerDir = 1; timer = 30; score = 0; over = false; message = 'Press Space to shoot'; messageTime = 2.4; shotTime = 0
+    }
+    reset()
+    return {
+      update(dt) {
+        if (over) { if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'r' || tapKey === 'pointer') reset(); return }
+        timer -= dt
+        hoop.y += hoop.dir * 95 * dt
+        if (hoop.y > 360) { hoop.y = 360; hoop.dir = -1 }
+        if (hoop.y < 150) { hoop.y = 150; hoop.dir = 1 }
+        if (messageTime > 0) messageTime -= dt
+        if (!ball.active) {
+          power += powerDir * dt * 0.9
+          if (power > 1) { power = 1; powerDir = -1 }
+          if (power < 0.15) { power = 0.15; powerDir = 1 }
+          if (tapKey === ' ' || tapKey === 'enter' || tapKey === 'pointer') {
+            const speed = 480 + power * 560
+            ball.vx = speed * 0.72; ball.vy = -speed * 0.82
+            ball.active = true; shotTime = timer; message = 'Nice arc!'; messageTime = 1.2
+          }
+        } else {
+          ball.prevY = ball.y
+          ball.vy += 1150 * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt
+          const crossedRim = ball.prevY < hoop.y && ball.y >= hoop.y && ball.vy > 0 && Math.abs(ball.x - hoop.x) < hoop.half
+          if (crossedRim) {
+            score += 1; ball.active = false; ball.x = 190; ball.y = 470; ball.vx = 0; ball.vy = 0
+            message = 'Swish! +1'; messageTime = 1.5
+          } else if (ball.y > H + 40 || ball.x > W + 60) {
+            ball.active = false; ball.x = 190; ball.y = 470; ball.vx = 0; ball.vy = 0
+            message = 'Missed — try again'; messageTime = 1.4
+          }
+        }
+        if (timer <= 0) { timer = 0; over = true; message = '' }
+      },
+      draw() {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H)
+        ctx.fillStyle = '#0d1830'; ctx.fillRect(0, 500, W, 40)
+        ctx.fillStyle = CY; ctx.globalAlpha = 0.5; ctx.fillRect(0, 500, W, 2); ctx.globalAlpha = 1
+        ctx.strokeStyle = 'rgba(148,163,184,.5)'; ctx.lineWidth = 6
+        ctx.beginPath(); ctx.moveTo(hoop.x + hoop.half, hoop.y - 110); ctx.lineTo(hoop.x + hoop.half, hoop.y + 70); ctx.stroke()
+        ctx.strokeStyle = AMBER; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(hoop.x - hoop.half, hoop.y); ctx.lineTo(hoop.x + hoop.half, hoop.y); ctx.stroke()
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2
+        for (let i = 0; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(hoop.x - hoop.half + i * (hoop.half * 2 / 6), hoop.y); ctx.lineTo(hoop.x - hoop.half + 12 + i * ((hoop.half * 2 - 24) / 6), hoop.y + 42); ctx.stroke() }
+        ctx.beginPath(); ctx.moveTo(hoop.x - hoop.half + 12, hoop.y + 42); ctx.lineTo(hoop.x + hoop.half - 12, hoop.y + 42); ctx.stroke()
+        ctx.save(); ctx.shadowColor = '#fb923c'; ctx.shadowBlur = 18; ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        ctx.strokeStyle = 'rgba(5,8,15,.65)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0.3, 2.5); ctx.stroke()
+        if (!ball.active) {
+          ctx.fillStyle = '#111a2d'; rr(48, 486, 220, 16, 8); ctx.fill()
+          ctx.fillStyle = CY; rr(48, 486, 220 * power, 16, 8); ctx.fill()
+          label('Power', 48, 470, 13, MUTE, 'left', 600)
+        }
+        label('Score ' + score, 24, 28, 20, TEXT)
+        label('Time ' + Math.max(0, Math.ceil(timer)) + 's', W / 2, 28, 20, timer <= 5 ? PINK : TEXT, 'center')
+        if (message && messageTime > 0) label(message, W / 2, 68, 20, '#a5f3fc', 'center')
+        label('Space / click to shoot', W - 24, H - 22, 13, MUTE, 'right', 500)
+        if (over) overlay("Time's up!", 'Score ' + score + ' · Press Space or click to play again')
+      },
+    }
+  }
+
+  const factories = { snake: makeSnake, breaker: makeBreaker, shooter: makeShooter, pong: makePong, runner: makeRunner, racer: makeRacer, merge: makeMerge, hoop: makeHoop }
+  const game = (factories[gameKey] || makeSnake)()
+
+  let last = 0
+  function frame(now) {
+    const dt = last ? Math.min(0.033, (now - last) / 1000) : 0.016
+    last = now
+    game.update(dt)
+    game.draw()
+    tapKey = ''
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+})()
+</script>
+</body>
+</html>
